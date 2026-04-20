@@ -210,8 +210,12 @@
                     <button onclick="filterGroup('D')" id="btn-filter-D"
                         class="bg-white px-4 py-2 rounded-lg text-xs font-bold border">BẢNG D</button>
                 </div>
-                <input type="text" id="search-box" oninput="renderSchedule()" placeholder="Tìm tên VĐV..."
-                    class="w-full md:w-48 px-3 py-2 border rounded-xl text-sm focus:ring-2 ring-blue-400 outline-none">
+                <div class="w-full md:w-56 flex flex-col gap-2">
+                    <input type="text" id="search-box" oninput="renderSchedule()" placeholder="Tìm tên VĐV..."
+                        class="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 ring-blue-400 outline-none">
+                    <button onclick="exportGroupExcel()"
+                        class="bg-green-600 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-md hover:bg-green-700 transition-all">Xuất Excel bảng đang chọn</button>
+                </div>
             </div>
             <div id="schedule-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
@@ -1261,8 +1265,9 @@
             const con = document.getElementById('standings-list'); con.innerHTML = '';
             Object.keys(state.standings).forEach(g => {
                 const stats = getStats(g);
+                const shouldHighlightTop = stats.some(s => Number(s.played) > 0);
                 let h = `<div class="bg-white rounded-2xl shadow-sm border overflow-hidden animate-fadeIn card-present"><table class="w-full text-[10px] uppercase font-bold tracking-tighter"><thead class="bg-green-700 text-white"><tr><th class="p-2 w-8 text-center">#</th><th class="p-2">Bảng ${g}</th><th class="p-1 text-center">W</th><th class="p-1 text-center">+/-</th><th class="p-1 text-center">Ratio</th></tr></thead><tbody class="divide-y">`;
-                stats.forEach((s, idx) => h += `<tr class="${idx < 2 ? 'bg-green-50' : ''} card-present"><td class="p-3 text-center opacity-40 font-mono">${idx + 1}</td><td class="p-3 lowercase first-letter:uppercase text-[11px] font-black text-blue-900 card-present">${s.n}</td><td class="p-3 text-center text-blue-700 font-black card-present border-0">${s.wins}</td><td class="p-3 text-center font-mono ${s.diff >= 0 ? 'text-green-600' : 'text-red-500'} card-present border-0">${s.diff > 0 ? '+' : ''}${s.diff}</td><td class="p-3 text-center font-mono text-gray-400 card-present border-0">${s.ratio}</td></tr>`);
+                stats.forEach((s, idx) => h += `<tr class="${idx < 2 && shouldHighlightTop ? 'bg-green-50' : ''} card-present"><td class="p-3 text-center opacity-40 font-mono">${idx + 1}</td><td class="p-3 lowercase first-letter:uppercase text-[11px] font-black text-blue-900 card-present">${s.n}</td><td class="p-3 text-center text-blue-700 font-black card-present border-0">${s.wins}</td><td class="p-3 text-center font-mono ${s.diff >= 0 ? 'text-green-600' : 'text-red-500'} card-present border-0">${s.diff > 0 ? '+' : ''}${s.diff}</td><td class="p-3 text-center font-mono text-gray-400 card-present border-0">${s.ratio}</td></tr>`);
                 con.innerHTML += h + `</tbody></table></div>`;
             });
             updateFinalsContent();
@@ -1315,6 +1320,45 @@
                 </div>`;
         }
 
+        function hasGroupAnyScore(group) {
+            const matches = state.schedule[group] || [];
+            return matches.some(match => match.s1 !== '' && match.s2 !== '');
+        }
+
+        function getQuarterfinalSeed(matchId, side) {
+            const mapping = {
+                qf1: { t1: 'Nhất A', t2: 'Nhì B' },
+                qf2: { t1: 'Nhất B', t2: 'Nhì A' },
+                qf3: { t1: 'Nhất C', t2: 'Nhì D' },
+                qf4: { t1: 'Nhất D', t2: 'Nhì C' },
+            };
+            return mapping[matchId]?.[side] || '';
+        }
+
+        function formatKnockoutName(stage, matchId, side, teamName) {
+            if (stage === 'qf') {
+                const seed = getQuarterfinalSeed(matchId, side);
+                if (!seed) return teamName || (side === 't1' ? 'Đội 1' : 'Đội 2');
+                const group = seed.slice(-1);
+                if (!teamName || !hasGroupAnyScore(group)) return seed;
+                return `${seed} • ${teamName}`;
+            }
+
+            if (stage === 'sf') {
+                const seed = matchId === 'sf1' ? (side === 't1' ? 'Thắng TK1' : 'Thắng TK2') : (side === 't1' ? 'Thắng TK3' : 'Thắng TK4');
+                if (!teamName) return seed;
+                return `${seed} • ${teamName}`;
+            }
+
+            if (stage === 'f') {
+                const seed = side === 't1' ? 'Thắng BK1' : 'Thắng BK2';
+                if (!teamName) return seed;
+                return `${seed} • ${teamName}`;
+            }
+
+            return teamName || (side === 't1' ? 'Đội 1' : 'Đội 2');
+        }
+
         function updateFinalsContent() {
             ['qf', 'sf', 'f'].forEach(stage => {
                 Object.keys(state.ko[stage]).forEach(mId => {
@@ -1325,7 +1369,7 @@
                         const nameEl = document.getElementById(`name-${mId}-${side}`);
                         const scoreEl = document.getElementById(`score-${mId}-${side}`);
                         if (nameEl) {
-                            nameEl.innerText = m[side] || (side === 't1' ? 'Đội 1' : 'Đội 2');
+                            nameEl.innerText = formatKnockoutName(stage, mId, side, m[side]);
                             nameEl.classList.toggle('opacity-40', side === 't1' ? t1Lost : t2Lost);
                         }
                         if (scoreEl && document.activeElement !== scoreEl) scoreEl.value = m['s' + side.slice(1)];
@@ -1423,6 +1467,71 @@
                 const buffer = await wb.xlsx.writeBuffer();
                 saveAs(new Blob([buffer]), 'Pickleball_Report_v5_Final.xlsx');
                 notify('✅ Đã xuất báo cáo Excel Pro thành công!');
+            } catch (e) {
+                console.error(e);
+                notify('❌ Lỗi xuất file: ' + e.message);
+            }
+        }
+
+        async function exportGroupExcel() {
+            if (state.filter === 'ALL') {
+                notify('⚠️ Hãy chọn Bảng A/B/C/D trước khi xuất Excel.');
+                return;
+            }
+
+            const group = state.filter;
+            notify(`⏳ Đang xuất Excel Bảng ${group}...`);
+
+            try {
+                const wb = new ExcelJS.Workbook();
+                wb.creator = 'NKC Tournament Engine';
+                wb.lastModifiedBy = 'Khang - Marketing';
+
+                const s1 = wb.addWorksheet(`BXH Bảng ${group}`);
+                s1.columns = [
+                    { header: 'BẢNG', key: 'g', width: 10 },
+                    { header: 'HẠNG', key: 'r', width: 8 },
+                    { header: 'CẶP VĐV', key: 'n', width: 45 },
+                    { header: 'THẮNG', key: 'w', width: 10 },
+                    { header: 'H.SỐ', key: 'd', width: 10 },
+                    { header: 'RATIO', key: 'rt', width: 12 }
+                ];
+                getStats(group).forEach((t, i) => {
+                    const row = s1.addRow({ g: 'Bảng ' + group, r: i + 1, n: t.fullName, w: t.wins, d: t.diff, rt: t.ratio });
+                    if (i < 2) {
+                        row.getCell('n').font = { bold: true, color: { argb: 'FF059669' } };
+                        row.getCell('r').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFECFDF5' } };
+                    }
+                });
+
+                const s2 = wb.addWorksheet(`Nhật Ký Bảng ${group}`);
+                s2.columns = [
+                    { header: 'BẢNG', key: 'g', width: 8 },
+                    { header: 'TRẬN', key: 'm', width: 10 },
+                    { header: 'CẶP VĐV 1', key: 't1', width: 40 },
+                    { header: 'TỈ SỐ', key: 's', width: 12 },
+                    { header: 'CẶP VĐV 2', key: 't2', width: 40 }
+                ];
+                (state.schedule[group] || []).forEach((m, idx) => {
+                    s2.addRow({
+                        g: group,
+                        m: 'Trận ' + (idx + 1),
+                        t1: m.p1.n,
+                        s: m.s1 !== '' ? `${m.s1} - ${m.s2}` : 'vs',
+                        t2: m.p2.n
+                    });
+                });
+
+                wb.eachSheet(sheet => {
+                    const headerRow = sheet.getRow(1);
+                    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+                    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+                    headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
+                });
+
+                const buffer = await wb.xlsx.writeBuffer();
+                saveAs(new Blob([buffer]), `Bang_${group}_BaoCao.xlsx`);
+                notify(`✅ Đã xuất Excel Bảng ${group}!`);
             } catch (e) {
                 console.error(e);
                 notify('❌ Lỗi xuất file: ' + e.message);
