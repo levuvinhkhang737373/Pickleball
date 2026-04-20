@@ -27,8 +27,8 @@ class TournamentSeeder extends Seeder
             'B' => [
                 ['code' => 'b1', 'name' => 'Nguyễn Trọng Khôi & Nguyễn Thị Tú Uyên', 'rating' => 4.4],
                 ['code' => 'b2', 'name' => 'Nguyễn Chí Đạo & Trần Lương Mạnh Khang', 'rating' => 4.5],
-                ['code' => 'b3', 'name' => 'Nguyễn Thị Mỹ Trâm & Nguyễn Văn Quý', 'rating' => 4.4],
-                ['code' => 'b4', 'name' => 'Vũ Ngọc Nam & Đoàn Lê Nhật Tiến', 'rating' => 4.2],
+                ['code' => 'b3', 'name' => 'Nguyễn Thị Mỹ Trâm & Vũ Ngọc Nam', 'rating' => 4.4],
+                ['code' => 'b4', 'name' => 'Nguyễn Văn Quý & Đoàn Lê Nhật Tiến', 'rating' => 4.2],
             ],
             'C' => [
                 ['code' => 'c1', 'name' => 'Nguyễn Vĩnh Hưng & Trần Bảo Trân', 'rating' => 4.3],
@@ -38,9 +38,9 @@ class TournamentSeeder extends Seeder
             ],
             'D' => [
                 ['code' => 'd1', 'name' => 'Đỗ Hoàng Xi & Bùi Quang Bảo', 'rating' => 4.5],
-                ['code' => 'd2', 'name' => 'Tạ Ngọc Mẫn & Trần Xuân Chiến', 'rating' => 4.5],
+                ['code' => 'd2', 'name' => 'Tạ Ngọc Mẫn & Đào Viết Xuân', 'rating' => 4.5],
                 ['code' => 'd3', 'name' => 'Hoàng Thị Nguyệt & Trần Hoàng Lan Viên', 'rating' => 4.3],
-                ['code' => 'd4', 'name' => 'Tất Hớn Nam & Đào Viết Xuân', 'rating' => 4.2],
+                ['code' => 'd4', 'name' => 'Tất Hớn Nam & Trần Xuân Chiến', 'rating' => 4.2],
             ],
         ];
 
@@ -73,6 +73,7 @@ class TournamentSeeder extends Seeder
                 [$teams[0], $teams[3]],
                 [$teams[1], $teams[2]],
             ];
+
 
             foreach ($matches as $index => [$team1, $team2]) {
                 GroupMatch::query()->updateOrCreate(
